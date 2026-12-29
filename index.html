@@ -1,204 +1,282 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Наш Мобильный Стим</title>
-    <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: sans-serif; }
-        body { background-color: #1b2838; color: #c7d5e0; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
-        header { background-color: #171a21; padding: 15px; text-align: center; font-size: 1.2rem; font-weight: bold; color: #66c0f4; }
-        
-        nav { 
-            background-color: #171a21; 
-            display: flex; 
-            justify-content: space-around; 
-            padding: 12px 0; 
-            border-bottom: 2px solid #2a475e; 
-        }
-        nav a { color: #8f98a0; text-decoration: none; font-size: 1rem; font-weight: bold; padding: 5px 10px; }
-        nav a.active { color: #66c0f4; border-bottom: 2px solid #66c0f4; }
-
-        .screen { display: none; flex: 1; padding: 20px; overflow-y: auto; }
-        .screen.active { display: flex; flex-direction: column; }
-        .auth-form { display: flex; flex-direction: column; gap: 15px; margin-top: 30px; }
-        input, button, textarea { padding: 12px; border-radius: 4px; border: none; font-size: 1rem; }
-        input, textarea { background-color: #2a475e; color: #fff; }
-        textarea { resize: none; height: 150px; font-family: monospace; font-size: 0.9rem; }
-        button { background-color: #4c6b22; color: #fff; font-weight: bold; cursor: pointer; }
-        button:hover { background-color: #5c8228; }
-        .games-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 15px; }
-        .game-card { background-color: #2a475e; border-radius: 8px; padding: 12px; text-align: center; box-shadow: 0 4px 6px rgba(0,0,0,0.2); }
-        .game-card h3 { margin-top: 10px; font-size: 1rem; }
-        iframe { width: 100%; height: calc(100vh - 50px); border: none; background: #000; }
-        .status { color: #66c0f4; text-align: center; margin-top: 10px; font-weight: bold; }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Охота на динозавров</title>
+<meta name="claude:search" content="Пиксельная игра про охоту на динозавров с открытым миром. Игрок ходит по джунглям, сражается с динозаврами, проходит 10 стадий до босса Рекса и прокачивает древо навыков. Управление пальцем или WASD.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap">
+<style>
+:root{color-scheme:dark;--tx:#f4f1d8;--ac:#ffc845;--btn:#3f5c36}
+html,body{margin:0;height:100%;overflow:hidden;background:#4f8a3f;color:var(--tx);font:10px/1.7 'Press Start 2P',monospace;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;touch-action:none}
+button{font:inherit;color:var(--tx);background:var(--btn);border:3px solid #000;box-shadow:inset -3px -3px #0006,inset 3px 3px #fff3;padding:10px;touch-action:manipulation}
+button:disabled{opacity:.5}
+.on{background:#8a5a1a}
+#hud{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;display:flex;justify-content:space-between;gap:6px;padding:8px;pointer-events:none;text-shadow:2px 2px #000}
+#hud button{pointer-events:auto;display:block;width:100%;margin-bottom:6px}
+.bar{width:140px;height:10px;background:#000;border:2px solid #000}
+.bar i{display:block;height:100%;background:#e8523f}
+#sk,#dash{position:fixed;right:8px;bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+#dash{bottom:calc(66px + env(safe-area-inset-bottom,0px));width:72px;height:72px;border-radius:50%;background:#8a5a1a;font-size:8px;padding:2px}
+#sk[hidden]+#dash{display:none}
+#info{font-size:8px}
+#panel{position:fixed;inset:0;background:#000a;overflow:auto;box-sizing:border-box;padding:calc(20px + env(safe-area-inset-top,0px)) 10px calc(20px + env(safe-area-inset-bottom,0px));text-align:center}
+[hidden]{display:none!important}
+h1{font-size:18px;line-height:1.7;color:var(--ac);margin-top:14vh;text-shadow:3px 3px #000}
+.menu{position:fixed;right:12px;bottom:calc(20px + env(safe-area-inset-bottom,0px));display:grid;gap:12px}
+.tree{display:grid;grid-template-columns:repeat(3,1fr);gap:20px 6px;max-width:440px;margin:14px auto}
+.tree button{font-size:8px;padding:8px 2px;position:relative}
+.tree button:nth-child(n+4)::before{content:'';position:absolute;left:calc(50% - 3px);bottom:100%;width:6px;height:23px;background:var(--ac)}
+.list{max-width:340px;margin:auto}.list button{display:block;width:100%;margin:8px 0}
+table{margin:14px auto;border-collapse:collapse;font-size:8px;text-align:left}
+td{padding:7px 4px;border-bottom:2px solid #fff3}
+</style>
 </head>
 <body>
+<canvas id="c"></canvas>
+<div id="hud"><div id="info"></div><div><button data-a="arms">Оружие</button><button data-a="stages">Стадии</button><button data-a="mute">Звук</button></div></div>
+<button id="sk" data-a="skills">Древо навыков</button><button id="dash">Рывок</button>
+<div id="panel"></div>
+<script>
+const $=id=>document.getElementById(id),c=$('c'),g=c.getContext('2d');
+// имя, ХП, секунд между укусами, цвет, размер, форма (1 = рогатый)
+const D=[['Микрораптор',10,1,'#5b7fe0',1,0],['Велоцираптор',50,1.5,'#d8923c',1,0],['Микроцератопс',100,1.5,'#b5d65a',1,1],['Стиракозавр',200,2,'#b36a40',2,1],['Дилофозавр',400,2.5,'#e3cc3b',2,0],['Ютиранус',500,2.5,'#e4ddcf',2,0],['Аллозавр',700,2.5,'#c2543c',2,0],['Гиганотозавр',800,3,'#687b8c',3,0],['Трицератопс',950,3.5,'#9784c2',2,1],['Тираннозавр Рекс',1200,4,'#8e2b1f',3,0]];
+// название, урон, дальность
+const W=[['Кулак',1,8],['Камень',2,55],['Копьё',5,20],['Лук',8,75],['Арбалет',10,85],['Бита',15,14],['Нож',20,10]];
+// навык, эффект, максимум, цена; навык 4-6 требует тот, что над ним
+const K=[['Сила','урон +25%',5,4],['Здоровье','+30 ХП',5,4],['Бег','скорость +12%',3,3],['Ярость','удар чаще на 10%',3,8],['Броня','урон по вам −2',5,6],['Уворот','уворот чаще',2,10]];
+const RAP=['.........c.c....','.........aaaaa..','.........aaeaaa.','.........aaaaaaa','.........aaaw.w.','a.......aaaa....','aa.....aaaaaaa..','baaaaaaaaaa.a...','.bbaaaaaaaa.....','...bbaaaaaa.....','.....aa..aa.....','.....a....a.....','.....bb...bb....'];
+const CER=['.........b......','........bbb...w.','........bbaa..w.','...aaaaabbaaaw..','..aaaaaabbaeaaw.','.aaaaaaabaaaaaaw','aaaaaaaaaaaaaaa.','b.aaaaaaaaaa....','..aaaaaaaaaa....','..bb.bb..bb.bb..','..bb.bb..bb.bb..'];
+const MAN=['...hhhh...','..hhhhhh..','hhhhhhhhhh','...ssss...','...sese...','...ssss...','..tttttt..','.stttttts.','.s.tttt.s.','...kkkk...','...pppp...','...p..p...','..kk..kk..'];
+const TREE=['....gggg....','..gggGgggg..','.ggGgggggGg.','.gggggggggg.','.gGggggGggg.','..gggggggg..','....gggg....','.....tt.....','.....tt.....','....tttt....'];
+function spr(rows,pal){const s=document.createElement('canvas');s.width=rows[0].length;s.height=rows.length;const x=s.getContext('2d');rows.forEach((r,j)=>[...r].forEach((ch,i)=>{if(pal[ch]){x.fillStyle=pal[ch];x.fillRect(i,j,1,1)}}));return s}
+const dark=h=>'#'+[1,3,5].map(i=>(parseInt(h.slice(i,i+2),16)*.6|0).toString(16).padStart(2,'0')).join('');
+const imgs=D.map((d,k)=>spr(d[5]?CER:RAP,{a:d[3],b:dark(d[3]),e:'#000',w:'#fff6d0',c:k===4&&'#ff4d2e'}));
+const man=spr(MAN,{h:'#6b4423',s:'#f0c08a',e:'#222',t:'#d9603b',k:'#2a1d14',p:'#3a4f7a'});
+const treeImg=spr(TREE,{g:'#2f6b2c',G:'#4a9a3f',t:'#6b4423'});
 
-    <header id="app-title">ГеймСтор Онлайн</header>
+const N=900,rnd=(a,b)=>a+Math.random()*(b-a),clamp=v=>Math.max(10,Math.min(N-10,v));
+const trees=Array.from({length:70},()=>({x:rnd(10,N-10),y:rnd(20,N-10)}));
+let bones=0,up=[0,0,0,0,0,0];
+try{const s=JSON.parse(localStorage.getItem('dino'));if(s){bones=s.b;up=s.u}}catch(e){}
+const save=()=>{try{localStorage.setItem('dino',JSON.stringify({b:bones,u:up,l:lvl,x:xp}))}catch(e){}};
+let lvl,xp,hp,wpn,dodge,cd,dinos,p,fx,paused=true,menu=true,last=0,hudText='',S,vw,vh;
+const key={},joy={x:0,y:0,o:null};
+const maxHp=()=>Math.round(100+(lvl-1)*200/9)+30*up[1];
+const need=n=>10*n*(n-1);
+const newDodge=()=>Math.floor(rnd(5,8))-up[5];
+const pop=(x,y,s,col)=>fx.push({x,y,s,col,t:.9});
+let ac,mute=false,dashT=0,dashCd=0,shake=0,time=0,drops=[],q;
+function beep(f,d=.08,to=1,type='square',v=.04){
+  if(!ac||mute)return;
+  const o=ac.createOscillator(),a=ac.createGain(),n=ac.currentTime;
+  o.type=type;o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(f*to,n+d);
+  a.gain.setValueAtTime(v,n);a.gain.exponentialRampToValueAtTime(.001,n+d);
+  o.connect(a).connect(ac.destination);o.start(n);o.stop(n+d);
+}
+const burst=(x,y,col,n)=>{for(let i=0;i<n;i++)fx.push({x,y,col,vx:rnd(-50,50),vy:rnd(-60,30),t:rnd(.2,.5)})};
+const camp=(x,y)=>Math.hypot(x-450,y-450)<60;
+const ponds=[[230,260,38],[690,620,50],[660,190,30]];
+const wet=(x,y)=>ponds.some(o=>Math.hypot(x-o[0],y-o[1])<o[2]);
+const drop=(type,x=rnd(30,870),y=rnd(30,870))=>drops.push({type,x,y});
+const newQuest=()=>{const k=Math.floor(rnd(0,lvl));q={k,n:0,need:k>6?1:3,prize:(k+1)*5}};
+function dash(){if(paused||dashCd>0)return;dashT=.18;dashCd=2.5;beep(500,.12,2,'triangle')}
 
-    <nav id="main-nav" style="display: none;">
-        <a href="#" id="tab-store" onclick="switchScreen('store')">Лента игр</a>
-        <a href="#" id="tab-upload" onclick="switchScreen('upload')">Добавить игра</a>
-    </nav>
-
-    <div id="screen-auth" class="screen active">
-        <h2>Войти в сеть</h2>
-        <div class="auth-form">
-            <input type="text" id="username" placeholder="Придумай никнейм">
-            <button onclick="login()">Войти в Стим</button>
-        </div>
-    </div>
-
-    <div id="screen-store" class="screen">
-        <h2>Игры от игроков</h2>
-        <div class="games-grid" id="games-list">
-            <p>Тут будут игры...</p>
-        </div>
-    </div>
-
-    <div id="screen-upload" class="screen">
-        <h2>Добавить свою игру</h2>
-        <div class="auth-form">
-            <input type="text" id="game-title" placeholder="Название твоей игры">
-            <label style="font-size: 0.9rem; color: #8f98a0;">Вставь весь HTML-код игры сюда:</label>
-            <textarea id="game-code" placeholder="<html>...</html>"></textarea>
-            <div id="upload-status" class="status"></div>
-            <button onclick="uploadGameCodeToServer()">Опубликовать для всех</button>
-        </div>
-    </div>
-
-    <div id="screen-player" class="screen" style="padding: 0;">
-        <button onclick="closeGame()" style="background:#a32a2a; border-radius:0; width:100%; padding: 10px;">Выйти из игры</button>
-        <iframe id="game-frame"></iframe>
-    </div>
-
-    <script>
-        // Безлимитное хранилище JSONBlob специально для огромных объемов текста/кода
-        const BLOB_URL = "https://jsonblob.com/api/jsonBlob/1321043818988675072";
-
-        let currentUser = "";
-        window.loadedGames = [];
-
-        function login() {
-            const user = document.getElementById('username').value.trim();
-            if(!user) return alert("Введите ник!");
-            currentUser = user;
-            
-            document.getElementById('main-nav').style.display = 'flex';
-            switchScreen('store');
-            loadGames();
-        }
-
-        function switchScreen(screenId) {
-            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-            document.querySelectorAll('nav a').forEach(a => a.classList.remove('active'));
-            document.getElementById(`screen-${screenId}`).classList.add('active');
-            
-            if(screenId === 'store' || screenId === 'upload') {
-                document.getElementById(`tab-${screenId}`).classList.add('active');
-            }
-        }
-
-        // Загрузка списка игр
-        async function loadGames() {
-            const list = document.getElementById('games-list');
-            list.innerHTML = "<p>Загрузка ленты...</p>";
-            try {
-                let response = await fetch(BLOB_URL);
-                let games = await response.json();
-                
-                list.innerHTML = "";
-                if(!games || games.length === 0) {
-                    list.innerHTML = "<p>Лента пуста. Загрузи свою игру первым!</p>";
-                    return;
-                }
-
-                games.forEach((game, index) => {
-                    list.innerHTML += `
-                        <div class="game-card" onclick="playGame(${index})">
-                            <div style="font-size:2.5rem;">🎮</div>
-                            <h3>${game.title}</h3>
-                            <p style="font-size:0.8rem; color:#8f98a0;">От: ${game.author}</p>
-                        </div>
-                    `;
-                });
-                
-                window.loadedGames = games;
-            } catch(e) {
-                list.innerHTML = "<p>Лента пуста или создается новый сервер. Будь первым, добавь игру!</p>";
-            }
-        }
-
-        // Публикация кода
-        async function uploadGameCodeToServer() {
-            const title = document.getElementById('game-title').value.trim();
-            const code = document.getElementById('game-code').value.trim();
-            const status = document.getElementById('upload-status');
-
-            if(!title || !code) return alert("Заполните все поля!");
-
-            status.innerText = "Загрузка тяжелого кода в облако...";
-            
-            try {
-                // 1. Получаем текущую базу данных
-                let gamesList = [];
-                try {
-                    let getResponse = await fetch(BLOB_URL);
-                    if(getResponse.ok) {
-                        gamesList = await getResponse.json();
-                    }
-                } catch(err) { gamesList = []; }
-
-                if (!Array.isArray(gamesList)) gamesList = [];
-
-                // 2. Добавляем новую тяжелую игру
-                gamesList.push({ 
-                    title: title, 
-                    code: code, 
-                    author: currentUser 
-                });
-
-                // 3. Перезаписываем весь блок на сервере методом PUT
-                let putResponse = await fetch(BLOB_URL, {
-                    method: 'PUT',
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(gamesList)
-                });
-
-                if (!putResponse.ok) throw new Error("Ошибка хранилища");
-
-                status.innerText = "🎉 Игра успешно добавлена!";
-                document.getElementById('game-title').value = "";
-                document.getElementById('game-code').value = "";
-                setTimeout(() => { status.innerText = ""; switchScreen('store'); loadGames(); }, 1200);
-
-            } catch(e) {
-                alert("Ошибка при сохранении. Попробуйте еще раз.");
-                status.innerText = "";
-            }
-        }
-
-        function playGame(index) {
-            const game = window.loadedGames[index];
-            const iframe = document.getElementById('game-frame');
-            if(!game) return;
-            switchScreen('player');
-            
-            iframe.src = "about:blank";
-            setTimeout(() => {
-                const doc = iframe.contentWindow.document || iframe.contentDocument;
-                doc.open();
-                doc.write(game.code);
-                doc.close();
-            }, 100);
-        }
-
-        function closeGame() {
-            document.getElementById('game-frame').src = "about:blank";
-            switchScreen('store');
-        }
-    </script>
+function spawn(k=Math.floor(Math.random()*lvl)){
+  let x,y;
+  do{x=rnd(20,N-20);y=rnd(20,N-20)}while(Math.hypot(x-p.x,y-p.y)<150||Math.hypot(x-450,y-450)<150);
+  dinos.push({k,x,y,hp:D[k][1],t:.5,w:0,vx:0,vy:0,f:1,a:false});
+}
+function reset(){
+  lvl=1;xp=0;wpn=0;hp=maxHp();dodge=newDodge();cd=0;
+  p={x:N/2,y:N/2,f:1};dinos=[];fx=[];drops=[];for(let i=0;i<5;i++)drop('chest');newQuest();
+  for(let i=0;i<16;i++)spawn();
+  for(let i=1;i<8;i+=2){dinos[i].x=dinos[i-1].x+26;dinos[i].y=dinos[i-1].y+8}
+}
+function kill(d){
+  const k=d.k+1,old=lvl;
+  dinos.splice(dinos.indexOf(d),1);
+  xp+=k*10;bones+=k+1;
+  burst(d.x,d.y-6,D[d.k][3],18);beep(330,.25,2,'triangle',.08);
+  
+  if(q.k===d.k&&++q.n>=q.need){bones+=q.prize;pop(p.x,p.y-40,`Задание! +${q.prize}`,'#8fd8ff');newQuest()}
+  while(lvl<10&&xp>=need(lvl+1))lvl++;save();
+  
+  pop(d.x,d.y-12,`+${k*10} XP`,'#ffc845');
+  if(lvl>old){wpn=Math.min(lvl,7)-1;pop(p.x,p.y-28,`Стадия ${lvl}!`,'#fff');spawn(lvl-1);[523,659,784].forEach((f,i)=>setTimeout(()=>beep(f,.15,1,'square',.06),i*110))}
+  else spawn();
+  if(k===10)panel('win');
+}
+function bite(d){
+  if(dashT>0){pop(p.x,p.y-16,'Мимо!','#8fd8ff');return}
+  if(--dodge<=0){dodge=newDodge();pop(p.x,p.y-16,'Уворот!','#8fd8ff');return}
+  const pack=dinos.filter(o=>o.a&&!o.m).length>1,n=Math.max(1,(d.k+1)*2-2*up[4])*(pack?4:1);
+  hp-=n;pop(p.x,p.y-16,'-'+n,'#ff6a55');shake=.25;beep(130,.18,.4,'sawtooth',.09);burst(p.x,p.y-8,'#ff6a55',6);
+  if(hp<=0){
+    const name=D[d.k][0];reset();save();
+    panel('menu',`Вы погибли: ${name} победил. Снова 1-я стадия, кости и навыки сохранены.`);
+    return true;
+  }
+}
+function update(dt){
+  time+=dt;dashT-=dt;dashCd-=dt;shake-=dt;
+  const safe=camp(p.x,p.y);if(safe)hp=Math.min(maxHp(),hp+maxHp()*.08*dt);
+  let dx=(key.KeyD||key.ArrowRight?1:0)-(key.KeyA||key.ArrowLeft?1:0)+joy.x;
+  const dy=(key.KeyS||key.ArrowDown?1:0)-(key.KeyW||key.ArrowUp?1:0)+joy.y;
+  if(dashT>0){if(!dx&&!dy)dx=p.f;burst(p.x,p.y,'#e8e0b0',2)}
+  p.m=dx||dy;
+  if(dx||dy){
+    const v=60*(1+.12*up[2])*(dashT>0?4:wet(p.x,p.y)?0.6:1)*dt/Math.max(Math.hypot(dx,dy),1);
+    p.x=clamp(p.x+dx*v);p.y=clamp(p.y+dy*v);if(dx)p.f=Math.sign(dx);
+  }
+  let target=null,best=1e9;
+  for(const d of dinos){
+    const [,max,sec,,sc]=D[d.k],ex=p.x-d.x,ey=p.y-d.y,dist=Math.hypot(ex,ey),half=7*sc;
+    if(dist>180){d.a=false;d.hp=max}else if(dist<40+half||d.hp<max||dinos.some(o=>o!==d&&o.a&&Math.hypot(o.x-d.x,o.y-d.y)<80))d.a=true;
+    if(safe)d.a=false;
+    const cr=Math.hypot(d.x-450,d.y-450);if(cr<75&&cr>1){d.x+=(d.x-450)/cr*45*dt;d.y+=(d.y-450)/cr*45*dt}
+    d.m=d.a?dist>half+6:d.vx||d.vy;d.h-=dt;
+    if(d.a){
+      d.f=ex<0?-1:1;
+      if(dist>half+6){const v=(30+d.k*1.5)*dt/dist;d.x+=ex*v;d.y+=ey*v;d.t=Math.max(d.t,.5)}
+      else if((d.t-=dt)<=0){d.t=sec;if(bite(d))return}
+    }else{
+      if((d.w-=dt)<=0){const j=dinos.indexOf(d),m=j<8&&dinos[j^1],far=m&&Math.hypot(m.x-d.x,m.y-d.y)>40,a=far?Math.atan2(m.y-d.y,m.x-d.x):rnd(0,6.3),v=!far&&Math.random()<.4?0:12;d.w=rnd(1,3);d.vx=Math.cos(a)*v;d.vy=Math.sin(a)*v;if(v)d.f=d.vx<0?-1:1}
+      d.x=clamp(d.x+d.vx*dt);d.y=clamp(d.y+d.vy*dt);
+    }
+    if(!safe&&dist-half<W[wpn][2]&&dist<best){best=dist;target=d}
+  }
+  cd-=dt;
+  if(target&&cd<=0){
+    const crit=Math.random()<.15,dmg=Math.round(W[wpn][1]*(1+.25*up[0])*(crit?2:1)*10)/10;
+    cd=1-.1*up[3];
+    target.hp-=dmg;target.a=true;p.f=target.x<p.x?-1:1;
+    const far=W[wpn][2]>30,x=target.x,y=target.y-6;
+    fx.push({l:far?[p.x,p.y-5,x,y]:[x-6,y-6,x+6,y+6],t:.12});
+    pop(x,y-8,(crit?'КРИТ -':'-')+dmg,crit?'#ffc845':'#fff');
+    target.h=.12;burst(x,y,'#e33',crit?10:4);beep(crit?420:220,.07,crit?2:.5);
+    if(target.hp<=0)kill(target);
+  }
+  for(const f of fx)if(f.vx!==undefined){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=140*dt}
+  for(const o of drops.filter(o=>Math.hypot(o.x-p.x,o.y-p.y)<12)){
+    drops.splice(drops.indexOf(o),1);beep(880,.1,1.5);
+    if(o.type==='meat'){const h=Math.round(maxHp()*.15);hp=Math.min(maxHp(),hp+h);pop(p.x,p.y-16,`+${h} ХП`,'#8dff7a')}
+    else{bones+=4+lvl;save();pop(p.x,p.y-16,`Сундук +${4+lvl}`,'#ffc845');drop('chest')}
+  }
+  fx=fx.filter(f=>(f.t-=dt)>0);
+}
+function draw(){
+  const cx=Math.round(Math.max(0,Math.min(N-vw,p.x-vw/2))+(shake>0?rnd(-3,3):0)),cy=Math.round(Math.max(0,Math.min(N-vh,p.y-vh/2)));
+  g.imageSmoothingEnabled=false;
+  const rect=(col,x,y,w,h)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};
+  rect('#4f8a3f',0,0,vw,vh);
+  for(let tx=cx>>4;tx<=(cx+vw)>>4;tx++)for(let ty=cy>>4;ty<=(cy+vh)>>4;ty++){
+    const h=(tx*73+ty*151+tx*ty*7)%13,x=tx*16-cx,y=ty*16-cy;
+    if(h<3){rect('#3b6e31',x+3+h*3,y+5,2,4);rect('#3b6e31',x+6+h*3,y+7,1,2)}
+    else if(h===5){rect('#8a7443',x+2,y+5,11,6);rect('#8a7443',x+4,y+3,6,10)}
+    else if(h===7){rect('#f4e27a',x+8,y+8,2,2)}
+  }
+  const disc=(col,x,y,r)=>{for(let j=-r;j<=r;j+=2){const w=Math.sqrt(r*r-j*j)|0;rect(col,x-cx-w,y-cy+j,w*2,2)}};
+  for(const [x,y,r] of ponds){disc('#d9c27a',x,y,r+4);disc('#3f8fc4',x,y,r);rect('#bfe6ff',x-cx-8+Math.sin(time*2)*5,y-cy-6,9,2)}
+  disc('#9a7b48',450,450,60);
+  const fx0=450-cx,fy0=450-cy;
+  rect('#c94f3a',fx0-30,fy0-22,20,14);rect('#a33c2c',fx0-26,fy0-28,12,6);rect('#2a1d14',fx0-23,fy0-16,6,8);
+  rect('#6b4423',fx0+12,fy0-2,12,3);rect('#ff7a1a',fx0+14,fy0-9,8,7);rect('#ffe066',fx0+16,fy0-7-(time*8&1)*2,4,5);
+  for(const o of drops){const x=o.x-cx,y=o.y-cy;if(o.type==='meat'){rect('#c4453a',x-4,y-3,7,6);rect('#fff6d0',x+3,y-1,4,2)}else{rect('#000',x-6,y-5,12,10);rect('#a86a24',x-5,y-4,10,8);rect('#ffc845',x-5,y-1,10,2)}}
+  const list=[
+    ...trees.filter(t=>!camp(t.x,t.y)&&!wet(t.x,t.y)).map(t=>({x:t.x,y:t.y,img:treeImg,s:2,f:1})),
+    ...dinos.map(d=>({x:d.x,y:d.y,img:imgs[d.k],s:D[d.k][4],f:d.f,d})),
+    {x:p.x,y:p.y,img:man,s:1,f:p.f}
+  ].sort((a,b)=>a.y-b.y);
+  g.font="8px 'Press Start 2P',monospace";g.textAlign='center';
+  for(const o of list){
+    const w=o.img.width*o.s,h=o.img.height*o.s,x=Math.round(o.x-cx),y=Math.round(o.y-cy);
+    const bob=(o.d?o.d.m:o.img===man&&p.m)?Math.abs(Math.sin(time*12))*3:0,jit=o.d&&o.d.h>0?(time*60&1)*4-2:0;
+    g.save();g.translate(x+jit,y-bob);g.scale(o.f,1);g.drawImage(o.img,-w/2,4-h,w,h);g.restore();
+    const d=o.d;
+    if(d&&d.hp<D[d.k][1]){rect('#000',x-11,y+6,22,4);rect('#ff5a44',x-10,y+7,Math.max(0,20*d.hp/D[d.k][1]),2)}
+    if(d&&d.k===9){g.fillStyle='#ffc845';g.fillText('БОСС',x,y-h)}
+    if(d&&d.a&&!d.m&&d.t<.6){g.fillStyle='#ff3b2f';g.fillText('!!',x,y-h-6)}
+  }
+  for(const f of fx){
+    if(f.vx!==undefined)rect(f.col,f.x-cx,f.y-cy,2,2);
+    else if(f.l){g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.moveTo(f.l[0]-cx,f.l[1]-cy);g.lineTo(f.l[2]-cx,f.l[3]-cy);g.stroke()}
+    else{const x=f.x-cx,y=f.y-cy-(.9-f.t)*18;g.fillStyle='#000';g.fillText(f.s,x+1,y+1);g.fillStyle=f.col;g.fillText(f.s,x,y)}
+  }
+  const night=Math.max(0,-Math.sin(time/25))*.5;
+  rect(`rgba(10,15,60,${night})`,0,0,vw,vh);
+  disc(`rgba(255,160,40,${night*.6})`,450,450,34);
+  const mx=6,my=vh-66,dot=(col,x,y,s=2)=>rect(col,mx+x/N*50,my+y/N*50,s,s);
+  rect('#0008',mx,my,52,52);dot('#ff9a1a',450,450,4);
+  for(const o of drops)if(o.type==='chest')dot('#8fd8ff',o.x,o.y);
+  for(const d of dinos)dot(d.k===9?'#ffc845':d.k===q.k?'#ff4df0':'#ff5a44',d.x,d.y,d.k===9?5:2);
+  dot('#fff',p.x,p.y,3);
+  $('dash').disabled=dashCd>0;
+  g.fillStyle='#fff';g.fillText('БАЗА',450-cx,416-cy);
+  if(hp<maxHp()*.6&&!camp(p.x,p.y)){const a=Math.atan2(450-p.y,450-p.x);for(let i=0;i<4;i++)rect('#ffc845',p.x-cx+Math.cos(a)*(20+i*4),p.y-6-cy+Math.sin(a)*(20+i*4),4-i,4-i)}
+  if(joy.o){
+    const x=joy.o.x/S,y=joy.o.y/S;
+    g.strokeStyle='#fff9';g.lineWidth=2;g.strokeRect(x-16,y-16,32,32);
+    rect('#fffa',x+joy.x*14-5,y+joy.y*14-5,10,10);
+  }
+}
+function hud(){
+  const t=dinos.find(d=>d.a);
+  const s=`Стадия ${lvl}<div class="bar"><i style="width:${Math.max(0,hp/maxHp()*100)}%"></i></div>ХП ${Math.ceil(hp)}/${maxHp()}<br>XP ${xp}${lvl<10?`, ещё ${need(lvl+1)-xp}`:''}<br>Кости ${bones}<br>${W[wpn][0]}<br>Задание: ${D[q.k][0]}<br>${q.n}/${q.need}, +${q.prize}${dinos.filter(o=>o.a).length>1?'<br><br><b style="color:#ff6a55">Стая! Бегите!</b>':''}${hp<maxHp()*.4?'<br><br><b style="color:#ffc845">Мало ХП, на базу!</b>':''}${t?`<br><br>${D[t.k][0]}<br>${Math.ceil(Math.max(0,t.hp))}/${D[t.k][1]}`:''}`;
+  if(s!==hudText)$('info').innerHTML=hudText=s;
+}
+function play(){menu=false;paused=false;$('panel').hidden=true;$('hud').hidden=$('sk').hidden=false}
+function panel(type,msg){
+  paused=true;joy.o=null;joy.x=joy.y=0;
+  if(type==='menu')menu=true;
+  const back='<p><button data-a="back">Назад</button></p>';
+  let h='';
+  if(type==='menu')h=`<h1>Охота на динозавров</h1><p>${msg||'Тяните по экрану или жмите WASD, рывок: пробел. «!!» значит сейчас укусят. ХП восстанавливает только база. Двое динозавров сразу? Бегите!'}</p><div class="menu"><button data-a="play">Играть</button><button data-a="skills">Древо навыков</button></div>`;
+  if(type==='skills')h=`<h2>Древо навыков</h2><p>Кости: ${bones}</p><div class="tree">${K.map((s,i)=>{
+    const L=up[i],cost=(L+1)*s[3],lock=i>2&&!up[i-3],max=L>=s[2];
+    return `<button data-s="${i}" ${max||lock||bones<cost?'disabled':''}>${s[0]}<br>${s[1]}<br>${L}/${s[2]}<br>${max?'макс.':lock?'закрыто':cost+' к.'}</button>`}).join('')}</div>${back}`;
+  if(type==='arms')h=`<h2>Оружие</h2><div class="list">${W.map((w,i)=>`<button data-w="${i}" class="${i===wpn?'on':''}" ${i<lvl?'':'disabled'}>${w[0]}: ${w[1]}${i<lvl?'':` (стадия ${i+1})`}</button>`).join('')}</div>${back}`;
+  if(type==='stages')h=`<h2>Стадии</h2><table><tr><td>№<td>Динозавр<td>ХП<td>До неё</tr>${D.map((d,i)=>`<tr class="${i+1===lvl?'on':''}"><td>${i+1}<td>${d[0]}<td>${d[1]}<td>${i+1<lvl?'✓':i+1===lvl?'тут':need(i+1)-xp+' XP'}</tr>`).join('')}</table>${back}`;
+  if(type==='win')h=`<h1>Победа!</h1><p>Тираннозавр Рекс повержен. Можно охотиться дальше.</p>${back}`;
+  $('panel').innerHTML=h;$('panel').hidden=false;
+  $('hud').hidden=$('sk').hidden=type==='menu';
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');
+  if(!b)return;
+  if(b.id==='dash')return;
+  b.blur();try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(x){}
+  const {a,s,w}=b.dataset;
+  if(s){const i=+s;bones-=(up[i]+1)*K[i][3];up[i]++;save();panel('skills')}
+  else if(w){wpn=+w;panel('arms')}
+  else if(a==='mute'){mute=!mute;b.textContent=mute?'Тихо':'Звук'}
+  else if(a==='play')play();
+  else if(a==='back')menu?panel('menu'):play();
+  else panel(a);
+});
+addEventListener('keydown',e=>{key[e.code]=1;if(e.code.startsWith('Arrow'))e.preventDefault()});
+addEventListener('keyup',e=>key[e.code]=0);
+addEventListener('blur',()=>{for(const k in key)key[k]=0});
+c.addEventListener('pointerdown',e=>{joy.o={x:e.clientX,y:e.clientY};c.setPointerCapture(e.pointerId)});
+c.addEventListener('pointermove',e=>{
+  if(!joy.o)return;
+  const x=e.clientX-joy.o.x,y=e.clientY-joy.o.y,m=Math.max(Math.hypot(x,y),30);
+  joy.x=x/m;joy.y=y/m;
+});
+for(const t of ['pointerup','pointercancel'])c.addEventListener(t,()=>{joy.o=null;joy.x=joy.y=0});
+$('dash').addEventListener('pointerdown',e=>{e.preventDefault();dash()});
+addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();dash()}});
+function size(){S=innerWidth>700?3:2;vw=c.width=Math.ceil(innerWidth/S);vh=c.height=Math.ceil(innerHeight/S)}
+addEventListener('resize',size);
+function loop(t){
+  const dt=Math.max(0,Math.min((t-last)/1000,.05));last=t;
+  if(!paused)update(dt);
+  draw();hud();
+  requestAnimationFrame(loop);
+}
+function restore(){try{const s=JSON.parse(localStorage.getItem('dino'));if(s&&s.l>1){lvl=s.l;xp=s.x;wpn=Math.min(lvl,7)-1;hp=maxHp();dinos=[];for(let i=0;i<16;i++)spawn();if(lvl===10)spawn(9);newQuest()}}catch(e){}}
+size();reset();restore();panel('menu');requestAnimationFrame(loop);
+</script>
 </body>
 </html>
